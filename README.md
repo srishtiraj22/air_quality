@@ -122,24 +122,3 @@ streamlit run app.py
 ```
 
 ---
-
-## ☁️ Deployment (Streamlit Community Cloud)
-
-This project is configured to run out-of-the-box on Streamlit Community Cloud:
-1. Push this project folder to your GitHub account.
-2. Visit [Streamlit Share](https://share.streamlit.io/) and link your account.
-3. Select your repository, branch (`main`), and target file (`app.py`).
-4. Click **Deploy**. Streamlit will automatically read `requirements.txt` and instantiate the server.
-
----
-
-## 🔮 Future Improvements
-
-1. **Real-time API Integration:** Fetch current real-time pollutant readings from the OpenWeather API or the Indian Government Open Data portal (data.gov.in).
-2. **Time Series Forecasting:** Add LSTM or Prophet forecasting sheets to predict the AQI for the next 7 days.
-3. **Location-based Recommendations:** Use IP geocoding to automatically pull local weather conditions and pre-fill form sliders.
-
----
-
-## 📄 License
-Distributed under the MIT License. See `LICENSE` for more information.
