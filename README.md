@@ -1,9 +1,5 @@
 # AeroScope: End-to-End Air Quality Index (AQI) Prediction Engine
 
-[![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/)
-[![Streamlit App](https://static.streamlit.io/badge_gradient.svg)](https://share.streamlit.io/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-
 AeroScope is a production-ready, end-to-end Machine Learning and Data Science project that predicts the **Air Quality Index (AQI)** using chemical pollutant concentrations and meteorological parameters. Built with Python, Scikit-learn, XGBoost, and deployed as a highly interactive, custom-styled Streamlit web application.
 
 ---
