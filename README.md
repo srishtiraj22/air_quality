@@ -8,7 +8,7 @@ AeroScope is a production-ready, end-to-end Machine Learning and Data Science pr
 
 ---
 
-## 🏗️ System Architecture
+## 🏗️ Project Architecture
 
 ```mermaid
 flowchain
