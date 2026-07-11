@@ -1,9 +1,127 @@
+import os
+import urllib.request
+import numpy as np
+import pandas as pd
 import streamlit as st
+
+def ensure_directories():
+    """
+    Ensures that all modular directories (models, dataset, assets/images, notebooks) exist.
+    """
+    dirs = [
+        "dataset",
+        "models",
+        "notebooks",
+        "assets/images"
+    ]
+    for d in dirs:
+        os.makedirs(d, exist_ok=True)
+
+def download_dataset(url, dest_path):
+    """
+    Downloads the raw CPCB India Air Quality dataset from a given URL.
+    """
+    if not os.path.exists(dest_path):
+        print(f"Downloading raw dataset from {url}...")
+        urllib.request.urlretrieve(url, dest_path)
+        print("Download complete.")
+    else:
+        print("Raw dataset already cached.")
+
+def get_season(month):
+    """
+    Determines season based on the month (CPCB/Indian standards).
+    """
+    if month in [12, 1, 2]:
+        return 'Winter'
+    elif month in [3, 4, 5]:
+        return 'Summer'
+    elif month in [6, 7, 8, 9]:
+        return 'Monsoon'
+    else:
+        return 'Post-Monsoon'
+
+def enrich_weather_data(df):
+    """
+    Enriches the air quality pollutant dataset with simulated climatological weather variables 
+    based on seasons and coastal/inland geography.
+    """
+    # Group cities into Coastal and Inland
+    coastal_cities = ['Chennai', 'Mumbai', 'Kolkata', 'Visakhapatnam', 'Kochi', 'Thiruvananthapuram']
+    df['Is_Coastal'] = df['City'].isin(coastal_cities).astype(int)
+    df['Date'] = pd.to_datetime(df['Date'])
+    df['Month'] = df['Date'].dt.month
+    df['Season'] = df['Month'].apply(get_season)
+
+    np.random.seed(42)
+    temp, humidity, wind_speed, rainfall = [], [], [], []
+
+    for _, row in df.iterrows():
+        season = row['Season']
+        is_coastal = row['Is_Coastal']
+        
+        if is_coastal:
+            if season == 'Winter':
+                t = np.random.normal(24.0, 1.5)
+                h = np.random.normal(68.0, 4.0)
+                w = np.random.normal(10.0, 2.0)
+                r = np.random.exponential(scale=0.2)
+            elif season == 'Summer':
+                t = np.random.normal(32.0, 1.5)
+                h = np.random.normal(73.0, 3.0)
+                w = np.random.normal(14.0, 2.5)
+                r = np.random.exponential(scale=0.5)
+            elif season == 'Monsoon':
+                t = np.random.normal(28.5, 1.2)
+                h = np.random.normal(83.0, 4.0)
+                w = np.random.normal(17.0, 3.0)
+                r = np.random.normal(15.0, 8.0) if np.random.rand() < 0.7 else 0.0
+            else:
+                t = np.random.normal(27.0, 1.5)
+                h = np.random.normal(72.0, 4.0)
+                w = np.random.normal(9.0, 2.0)
+                r = np.random.exponential(scale=1.0)
+        else:  # Inland
+            if season == 'Winter':
+                t = np.random.normal(15.0, 2.5)
+                h = np.random.normal(52.0, 7.0)
+                w = np.random.normal(6.5, 1.5)
+                r = np.random.exponential(scale=0.1)
+            elif season == 'Summer':
+                t = np.random.normal(36.5, 3.5)
+                h = np.random.normal(28.0, 6.0)
+                w = np.random.normal(12.5, 2.5)
+                r = np.random.exponential(scale=0.4)
+            elif season == 'Monsoon':
+                t = np.random.normal(29.8, 1.8)
+                h = np.random.normal(76.0, 5.0)
+                w = np.random.normal(13.5, 2.5)
+                r = np.random.normal(12.0, 6.5) if np.random.rand() < 0.6 else 0.0
+            else:
+                t = np.random.normal(22.5, 2.5)
+                h = np.random.normal(58.0, 6.0)
+                w = np.random.normal(7.2, 1.8)
+                r = np.random.exponential(scale=0.8)
+                
+        t = np.clip(t, 2.0, 48.0)
+        h = np.clip(h, 5.0, 100.0)
+        w = np.clip(w, 0.5, 45.0)
+        r = max(0.0, r)
+        
+        temp.append(t)
+        humidity.append(h)
+        wind_speed.append(w)
+        rainfall.append(r)
+
+    df['Temperature'] = temp
+    df['Humidity'] = humidity
+    df['Wind Speed'] = wind_speed
+    df['Rainfall'] = rainfall
+    return df
 
 def get_aqi_category_and_info(aqi_value):
     """
-    Returns the AQI category, color code, health impact message, and action advice 
-    based on CPCB (Central Pollution Control Board, India) standards.
+    Returns CPCB category and information mapping.
     """
     aqi_value = round(aqi_value)
     if aqi_value <= 50:
@@ -47,8 +165,8 @@ def get_aqi_category_and_info(aqi_value):
             "category": "Very Poor",
             "color": "#FF0000",
             "text_color": "#FFFFFF",
-            "impact": "May cause respiratory illness on prolonged exposure. Effect may be more pronounced in people with lung and heart diseases.",
-            "advice": "Restrict outdoor activities. Keep windows closed and run air purifiers if available. Wear an N95 mask if stepping out.",
+            "impact": "May cause respiratory illness on prolonged exposure.",
+            "advice": "Restrict outdoor activities. Keep windows closed, run purifiers, and wear N95 mask if stepping out.",
             "bg_gradient": "linear-gradient(135deg, #f857a6, #ff5858)"
         }
     else:
@@ -56,15 +174,12 @@ def get_aqi_category_and_info(aqi_value):
             "category": "Severe",
             "color": "#7E0023",
             "text_color": "#FFFFFF",
-            "impact": "May cause respiratory effects even on healthy people and serious health impacts on people with lung/heart diseases. Affected even during light physical activity.",
-            "advice": "Emergency condition. Stay strictly indoors, keep doors/windows closed. Sensitive individuals should relocate to cleaner areas if possible.",
+            "impact": "May cause respiratory effects even on healthy people and serious health impacts.",
+            "advice": "Emergency condition. Stay strictly indoors and keep windows/doors closed.",
             "bg_gradient": "linear-gradient(135deg, #870000, #190A05)"
         }
 
 def get_feature_descriptions():
-    """
-    Returns descriptions, typical ranges, and units for all the features used in the model.
-    """
     return {
         "PM2.5": {"desc": "Particulate Matter < 2.5 µm (Fine inhalable particles)", "unit": "µg/m³", "range": "0 - 500"},
         "PM10": {"desc": "Particulate Matter < 10 µm (Coarse dust particles)", "unit": "µg/m³", "range": "0 - 600"},
@@ -85,9 +200,6 @@ def get_feature_descriptions():
     }
 
 def get_sample_inputs():
-    """
-    Returns preset configurations of features representing typical environmental states.
-    """
     return {
         "Clean Forest/Mountain Air (Good)": {
             "PM2.5": 12.0, "PM10": 25.0, "NO": 2.5, "NO2": 5.0, "NOx": 6.5, "NH3": 1.2,
@@ -117,31 +229,24 @@ def get_sample_inputs():
     }
 
 def inject_custom_css():
-    """
-    Injects custom styles into Streamlit to create a professional dark mode / modern layout.
-    """
     st.markdown("""
         <style>
-        /* Main page typography and font setting */
         @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap');
         
         html, body, [class*="css"] {
             font-family: 'Outfit', sans-serif;
         }
         
-        /* App background and custom spacing */
         .main {
             background-color: #0d1117;
             color: #c9d1d9;
         }
         
-        /* Sidebar styling styling */
         section[data-testid="stSidebar"] {
             background-color: #161b22;
             border-right: 1px solid #30363d;
         }
         
-        /* Typography overrides */
         h1 {
             color: #ffffff;
             font-weight: 700;
@@ -152,7 +257,6 @@ def inject_custom_css():
             font-weight: 600;
         }
         
-        /* Beautiful cards using CSS variables */
         .glass-card {
             background: rgba(22, 27, 34, 0.7);
             border-radius: 12px;
@@ -160,16 +264,9 @@ def inject_custom_css():
             padding: 24px;
             box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
             backdrop-filter: blur(5px);
-            -webkit-backdrop-filter: blur(5px);
             margin-bottom: 20px;
-            transition: all 0.3s ease;
-        }
-        .glass-card:hover {
-            border-color: #58a6ff;
-            box-shadow: 0 4px 30px rgba(88, 166, 255, 0.1);
         }
         
-        /* Big output numbers */
         .aqi-number {
             font-size: 72px;
             font-weight: 700;
@@ -178,7 +275,6 @@ def inject_custom_css():
             font-family: 'Outfit', sans-serif;
         }
         
-        /* Custom prediction badge */
         .aqi-badge {
             display: inline-block;
             padding: 6px 12px;
@@ -190,7 +286,6 @@ def inject_custom_css():
             margin-bottom: 12px;
         }
         
-        /* Buttons design */
         div.stButton > button:first-child {
             background: linear-gradient(135deg, #1f6feb, #58a6ff);
             color: white;
@@ -206,21 +301,6 @@ def inject_custom_css():
             transform: translateY(-2px);
             box-shadow: 0 5px 15px rgba(88, 166, 255, 0.4);
             background: linear-gradient(135deg, #58a6ff, #1f6feb);
-        }
-        
-        /* Accent elements */
-        .text-accent {
-            color: #58a6ff;
-            font-weight: 600;
-        }
-        
-        /* Info boxes */
-        .info-box {
-            background-color: #1f242c;
-            border-left: 5px solid #21262d;
-            border-radius: 0 8px 8px 0;
-            padding: 12px;
-            margin: 10px 0;
         }
         </style>
     """, unsafe_allow_html=True)

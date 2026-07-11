@@ -10,28 +10,34 @@ AeroScope is a production-ready, end-to-end Machine Learning and Data Science pr
 
 ## 🏗️ Project Architecture
 
-```mermaid
-flowchain
-    subgraph Sourcing & Preprocessing
-        A[Raw CPCB Pollutant Data] --> B[Data Cleaning & Imputation]
-        C[Meteorological Climatology Rules] --> D[Weather Data Augmentation]
-        B & D --> E[Enriched dataset/air_quality.csv]
-    end
-    
-    subgraph Model Pipeline
-        E --> F[Train-Test Split]
-        F --> G[StandardScaler Preprocessing]
-        G --> H[Model Training & CV Benchmarking]
-        H --> I[XGBoost Hyperparameter Tuning]
-        I --> J[Production Pipeline Serialization]
-        J --> K[model.pkl]
-    end
-
-    subgraph User Dashboard
-        K --> L[Streamlit Web UI]
-        M[User Parameters / Presets] --> L
-        L --> N[AQI Prediction Card & CPCB Health Advisories]
-    end
+```text
+air_qualty_index/
+├── app.py                      # Streamlit web application
+├── requirements.txt            # Python library dependencies
+├── README.md                   # Project documentation
+├── .gitignore                  # Git ignore file
+│
+├── dataset/
+│     └── air_quality.csv       # Cleaned & enriched AQI dataset
+│
+├── models/
+│     ├── aqi_model.pkl         # Best-performing trained model (joblib)
+│     ├── preprocessor.pkl      # Preprocessing StandardScaler (joblib)
+│     ├── model_comparison.csv  # Performance metrics across all models
+│     └── evaluation_results.json # Metric evaluations, RMSE, MAE, R² data
+│
+├── notebooks/
+│     └── aqi_analysis.ipynb    # Jupyter notebook containing EDA & modeling steps
+│
+├── src/
+│     ├── __init__.py           # Package initializer
+│     ├── preprocessing.py      # Cleaning, splitting, scaling, encoding pipelines
+│     ├── train_model.py        # Dataset loading, weather enrichment, benchmark training, and tuning
+│     ├── predict.py            # Inference pipeline wrapping prediction
+│     └── utils.py              # Directory helper, preset scenarios, CSS, and CPCB mappings
+│
+└── assets/
+      └── images/               # Visual assets / static EDA charts / screenshot placeholders
 ```
 
 ---
@@ -105,9 +111,9 @@ pip install -r requirements.txt
 ```
 
 ### 4. Re-train Models (Optional)
-The pre-trained model weights are saved in `model.pkl`. To re-train or generate new metrics:
+The pre-trained model weights are saved in `models/aqi_model.pkl`. To re-train or generate new metrics:
 ```bash
-python3 train_model.py
+python3 src/train_model.py
 ```
 
 ### 5. Launch Streamlit Application
